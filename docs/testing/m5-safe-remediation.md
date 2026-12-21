@@ -1,6 +1,6 @@
 # M5 safe remediation validation
 
-Date: 2026-12-22. Branch: `feat/m5-implementation`, local only. Baseline: merged M4
+Date: 2026-12-22. Branch: `feat/m5-implementation`, published to origin. Baseline: merged M4
 `a2f101eae28fd9e1632958393849034764f7f10d` (PR #4). Core implementation through `1f17d89`.
 The subsequent test-only commit adds explicit CLI resume coverage; runtime source is unchanged.
 [ADR 0007](../adr/0007-m5-guarded-remediation.md) was committed as `6117826` before code.
@@ -25,7 +25,7 @@ The canonical native run includes all 172 unchanged golden cases, schema checks,
 report tests. Native integration took 20.610 s; Windows race integration took 23.233 s.
 Linux race integration took 30.777 s. Native macOS runtime tests and the final three-OS GitHub
 matrix have **not** run for M5. Static Darwin compilation is not native runtime evidence.
-No branch publication, PR or merge was performed.
+The branch is now published; no PR or merge has been performed. Final M5 CI is pending.
 
 The first native lint run reported four simplification findings, fixed without exclusions.
 Native ACL testing exposed the informational Windows auto-inheritance flag; validation now accepts

@@ -571,7 +571,7 @@ Status: **Implemented and locally verified**, ENV-027/028. Only confirmed missin
 entries under ENV003 are automatic; supported static profiles and current-user registry only.
 [ADR 0007](adr/0007-m5-guarded-remediation.md) was accepted before code.
 [Validation](testing/m5-safe-remediation.md) maps acceptance to Windows/Linux and isolated
-process/registry tests. Final M5 three-OS GitHub CI remains pending; no publication or merge yet.
+process/registry tests. Final M5 three-OS GitHub CI remains pending; the feature branch is published, with no merge yet.
 
 **Acceptance criteria**
 

@@ -44,4 +44,4 @@ Complete before/after history can contain secrets and must remain private. See
 - [x] No real environment repair, secrets or customer data added
 - [ ] Final published three-OS CI passes before merge
 
-This is a local review draft. No PR or remote branch has been created for M5.
+This is a review draft for the published `feat/m5-implementation` branch. No PR has been created.
