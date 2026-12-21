@@ -1,8 +1,8 @@
 # EnvDoctor Architecture
 
-**Status: M1–M3 merged; M4 implemented and verified, including native three-OS GitHub CI.**
+**Status: M1–M4 merged; M5 implemented and locally verified; final M5 three-OS CI pending.**
 Nine collectors feed twelve pure rules and terminal/plain/Markdown/JSON reports. Offline metadata commands,
-generated pages and validated bundle diagnosis share the same registry. Automatic fixes remain planned.
+generated pages and validated bundle diagnosis share the same registry. M5 adds bounded ENV003 repair.
 The authoritative specification is [PLAN.md](PLAN.md); [ADR 0005](adr/0005-m3-evidence-and-rule-registry.md)
 records the M3 extensions to the M2 evidence and inspection boundaries.
 
@@ -81,12 +81,12 @@ project and registry JSON have separate version-1 schemas.
 
 Redaction covers home paths and credential-bearing URLs, including errors. Git identity remains part of
 the JSON snapshot under the M2 sharing contract. Bundles use the separate M4 sharing policy.
-No current command applies a fix.
+Diagnosis and bundle commands never apply a fix. The separate `fix` command previews by default.
 
 ## What is deliberately absent
 
 See [PLAN.md](PLAN.md) section 3 for non-goals and section 4 for release scope. Rules ENV013–ENV018,
-automatic fixes/undo and signed packaging remain later milestones.
+general-purpose remediation and signed packaging remain future work.
 
 ## M3 evidence
 
@@ -128,3 +128,21 @@ and power-loss guarantees are outside this format.
 [M4 validation](testing/m4-validation.md) records native terminal checks, cross-OS captures, bounds,
 privacy, lifecycle measurements and passing GitHub CI. Existing collectors, rule pages, 172 golden
 fixtures and ordinary JSON/fixture behavior remain compatible.
+
+## M5 remediation boundary
+
+[ADR 0007](adr/0007-m5-guarded-remediation.md) defines the accepted safety contract.
+`internal/diagnostic` owns pure ENV003 removal proposals. `internal/fix` owns bounded fresh target
+inspection, supported profile/current-user registry I/O, exact image comparison, OS locks, private
+journal intent, atomic profile staging, persisted verification, resume and undo. It is an explicit
+OS boundary alongside collectors, bundles and terminal control. Rules never inspect the host.
+
+Only `fix --yes` authorizes a target or recovery-state mutation. A journal record precedes each
+mutation and tracks prepared/applied/undo-prepared/undone states. Resume recognizes either exact
+image; unrelated edits conflict. No subprocess or elevation action is executed. State is private
+and excluded from bundles because complete before/after images can contain secrets.
+
+[Usage and limits](guides/safe-remediation.md) define static-profile grammar, metadata, permissions,
+capacity and crash-recovery scope. [M5 validation](testing/m5-safe-remediation.md) records native
+Windows/Linux race, isolated registry/filesystem/process tests and six static builds. Native
+macOS runtime and final published M5 CI remain pending.

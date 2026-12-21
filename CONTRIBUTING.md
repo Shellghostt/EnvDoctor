@@ -9,8 +9,8 @@ Thanks for taking the time. This document is deliberately short and specific.
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - how the pieces fit together.
 3. [docs/adr/](docs/adr/) - decisions that have already been argued about. Do not relitigate them
    without a new ADR.
-4. [docs/phases/M4.md](docs/phases/M4.md) - report/bundle contracts, dependency order and acceptance gates;
-   preserve [M3 evidence contracts](docs/phases/M3.md) and accepted ADRs 0005/0006.
+4. [docs/phases/M5.md](docs/phases/M5.md) - remediation scope and acceptance gates;
+   preserve [M4 contracts](docs/phases/M4.md), M3 evidence and accepted ADRs 0005–0007.
 5. [docs/DEVELOPMENT-TOOLS.md](docs/DEVELOPMENT-TOOLS.md) - CodeGraph freshness, static-analysis coverage
    and profiling appropriate to this repository's runtime.
 
@@ -31,13 +31,16 @@ make test        # unit tests
 make lint        # formatting and static analysis
 ```
 
-Pin `GOTOOLCHAIN=go1.26.11` for the recorded gates. `go test -count=1 -timeout=120s ./...` also builds
+Pin `GOTOOLCHAIN=go1.26.12` for the recorded gates. `go test -count=1 -timeout=120s ./...` also builds
 the CLI and runs all 172 golden cases through it, including the unchanged 54 M2 cases.
 Each new rule needs positive, negative and edge snapshots for Windows, Linux and macOS. Expected
 findings are reviewed evidence, not output regenerated from the implementation. See
 [M3 validation](docs/testing/m3-validation.md) for native Windows and Linux race commands and limits.
 [M4 validation](docs/testing/m4-validation.md) records terminal, sharing, archive, offline and resource
 cases. M4 local gates and native Windows/Ubuntu/macOS GitHub CI pass.
+M5 Windows/non-root Linux race checks pass locally; native macOS and final published CI remain pending.
+See [M5 validation](docs/testing/m5-safe-remediation.md). Remediation tests must use temporary homes,
+profiles and private registry test keys; never apply a fix to the developer's actual environment.
 Windows race tests need a 64-bit MinGW-w64-compatible GCC configured in Go's CC/CXX; ordinary static
 builds use `make build`, which disables CGO only for that target.
 

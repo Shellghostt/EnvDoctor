@@ -2,7 +2,7 @@
 
 Initial audit: 2026-11-14; M3 verification refresh: 2026-11-15; M4 verification: 2026-11-19.
 These are development aids, not product features or substitutes for tests.
-Read [PLAN.md](PLAN.md), the [M4 requirements](phases/M4.md), implemented [M3 contract](phases/M3.md)
+Read [PLAN.md](PLAN.md), the [M5 requirements](phases/M5.md), implemented [M3 contract](phases/M3.md)
 and accepted [ADRs](adr/) first. M4 ADR 0006 is accepted; [M4 validation](testing/m4-validation.md)
 records implemented behavior, local evidence and passing native Windows/Ubuntu/macOS M4 GitHub CI.
 
@@ -87,3 +87,15 @@ State the branch and commit, read the phase/ADRs, refresh the graph after source
 the exact failing command, output and minimal synthetic fixture. Keep implementation on a feature
 branch. A skipped integration test must be reported as skipped, with its missing dependency; it is not
 a passing check. Preserve local Docker volumes and use disposable databases for migration tests.
+
+## M5 verification refresh — 2026-12-22
+
+CodeGraph exploration preceded existing CLI/rule edits. `codegraph sync` refreshed the existing
+index after M5 code changes: 122 files, 1,577 nodes, 3,991 edges; status reported up to date.
+No initialization or upgrade was performed. This is navigation coverage, not a correctness gate.
+
+[M5 validation](testing/m5-safe-remediation.md) records 12 isolated apply/undo lifecycles:
+1.0258825 s, retained heap 428,088 → 510,376 bytes after GC, goroutine delta 0, no owned stage
+leaks. Windows and non-root Linux race suites, six static builds, bounds and vulnerability checks
+pass locally. Final M5 published three-OS CI remains pending. No JavaScript or Java analyzer
+was represented as Go runtime evidence.
