@@ -12,7 +12,7 @@ import (
 )
 
 func fileMetadata(file *os.File, info os.FileInfo) (Image, error) {
-	sd, err := windows.GetSecurityInfo(windows.Handle(file.Fd()), windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
+	sd, err := windows.GetSecurityInfo(windows.Handle(file.Fd()), windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION|windows.GROUP_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
 	if err != nil {
 		return Image{}, ErrTarget
 	}
@@ -27,7 +27,29 @@ func fileMetadata(file *os.File, info os.FileInfo) (Image, error) {
 	if owner.String() != user.User.Sid.String() && (!windows.GetCurrentProcessToken().IsElevated() || !owner.IsWellKnown(windows.WinBuiltinAdministratorsSid)) {
 		return Image{}, ErrScope
 	}
-	return Image{Present: true, Mode: uint32(info.Mode().Perm()), ACL: sd.String()}, nil
+	acl, err := metadataSD(sd)
+	if err != nil {
+		return Image{}, ErrTarget
+	}
+	return Image{Present: true, Mode: uint32(info.Mode().Perm()), ACL: acl}, nil
+}
+
+// SetNamedSecurityInfo marks legacy ACLs as auto-inherited. That bookkeeping
+// marker is not an ACE or a protection setting. Compare all permission-bearing
+// fields and the explicitly queried primary group without this marker.
+func metadataSD(sd *windows.SECURITY_DESCRIPTOR) (string, error) {
+	absolute, err := sd.ToAbsolute()
+	if err != nil {
+		return "", err
+	}
+	if err = absolute.SetControl(windows.SE_DACL_AUTO_INHERITED, 0); err != nil {
+		return "", err
+	}
+	value := absolute.String()
+	if value == "" {
+		return "", ErrTarget
+	}
+	return value, nil
 }
 
 func restoreMetadata(file *os.File, i Image) error {
@@ -43,15 +65,19 @@ func restoreMetadata(file *os.File, i Image) error {
 	if err != nil {
 		return err
 	}
+	group, _, err := sd.Group()
+	if err != nil {
+		return err
+	}
 	control, _, err := sd.Control()
 	if err != nil {
 		return err
 	}
-	flags := windows.SECURITY_INFORMATION(windows.OWNER_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.UNPROTECTED_DACL_SECURITY_INFORMATION)
+	flags := windows.SECURITY_INFORMATION(windows.OWNER_SECURITY_INFORMATION | windows.GROUP_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.UNPROTECTED_DACL_SECURITY_INFORMATION)
 	if control&windows.SE_DACL_PROTECTED != 0 {
-		flags = windows.OWNER_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
+		flags = windows.OWNER_SECURITY_INFORMATION | windows.GROUP_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
 	}
-	if err = windows.SetNamedSecurityInfo(file.Name(), windows.SE_FILE_OBJECT, flags, owner, nil, dacl, nil); err != nil {
+	if err = windows.SetNamedSecurityInfo(file.Name(), windows.SE_FILE_OBJECT, flags, owner, group, dacl, nil); err != nil {
 		return err
 	}
 	return file.Chmod(os.FileMode(i.Mode))
