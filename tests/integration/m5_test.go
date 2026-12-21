@@ -105,6 +105,9 @@ func TestM5BuiltCLIPreviewApplyHistoryAndGuardedUndo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if code, out, stderr = run("fix", "--resume", id[1], "--yes"); code != 0 || stderr != "" {
+		t.Fatal(code, out, stderr)
+	}
 	if code, out, stderr = run("fix", "--undo", id[1]); code != 0 || stderr != "" {
 		t.Fatal(code, out, stderr)
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/shellghostt/envdoctor/internal/cli"
 	"github.com/shellghostt/envdoctor/internal/collector"
 	"github.com/shellghostt/envdoctor/internal/diagnostic"
+	"github.com/shellghostt/envdoctor/internal/fix"
 )
 
 func fixFixture(t *testing.T) (string, string, []byte) {
@@ -34,6 +35,66 @@ func fixFixture(t *testing.T) (string, string, []byte) {
 		t.Fatal(err)
 	}
 	return home, path, data
+}
+
+type stoppedFixTarget struct{ fix.Target }
+
+func (t stoppedFixTarget) Swap(ctx context.Context, before, after fix.Image) error {
+	if err := t.Target.Swap(ctx, before, after); err != nil {
+		return err
+	}
+	return io.ErrUnexpectedEOF
+}
+
+func TestM5CLIResumesPersistedTargetWithoutRepeatingItsChange(t *testing.T) {
+	home, path, before := fixFixture(t)
+	target, err := fix.DefaultTarget(home, path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := (fix.Planner{}).Build(t.Context(), target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := (fix.Manager{Home: home}).Apply(t.Context(), stoppedFixTarget{target}, plan)
+	if err != io.ErrUnexpectedEOF {
+		t.Fatal("did not interrupt after replacement", err)
+	}
+	logPath := filepath.Join(home, ".envdoctor", "fixes.log")
+	logBefore, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	code, errOut := runFix(home, &out, nil, "--resume", r.ID)
+	if code != 0 || errOut != "" {
+		t.Fatal(code, errOut, out.String())
+	}
+	logAfter, err := os.ReadFile(logPath)
+	if err != nil || !bytes.Equal(logBefore, logAfter) {
+		t.Fatal("resume preview changed intent", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	code, errOut = runFix(home, &out, nil, "--resume", r.ID, "--yes")
+	if code != 0 || errOut != "" || !strings.Contains(out.String(), "applied") {
+		t.Fatal(code, errOut, out.String())
+	}
+	updated, err := os.Stat(path)
+	if err != nil || !info.ModTime().Equal(updated.ModTime()) {
+		t.Fatal("resume repeated the target write", err)
+	}
+	out.Reset()
+	code, errOut = runFix(home, &out, nil, "--undo", r.ID, "--yes")
+	if code != 0 || errOut != "" {
+		t.Fatal(code, errOut)
+	}
+	if actual, _ := os.ReadFile(path); !bytes.Equal(actual, before) {
+		t.Fatal("resumed fix could not be undone")
+	}
 }
 func runFix(home string, writer io.Writer, engine *diagnostic.Engine, args ...string) (int, string) {
 	var errors bytes.Buffer
