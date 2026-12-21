@@ -55,7 +55,7 @@ func TestPlanPreviewAndExactProfileUndo(t *testing.T) {
 	}
 	current, err = target.Read(t.Context())
 	if err != nil || !current.Equal(plan.After) {
-		t.Fatal("apply metadata/content mismatch", err, current.Mode, current.ACL, plan.After.ACL)
+		t.Fatal("apply metadata/content mismatch", err, current.Mode, current.ACL == plan.After.ACL)
 	}
 	if !bytes.Contains(current.Data, []byte("synthetic unchanged")) {
 		t.Fatal("unrelated assignment changed")

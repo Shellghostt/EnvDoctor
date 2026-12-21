@@ -15,6 +15,9 @@ type Manager struct {
 }
 
 func (m Manager) List(ctx context.Context) ([]Record, error) {
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	s, err := openState(m.Home, false)
 	if err != nil {
 		return nil, err
@@ -176,7 +179,12 @@ func (m Manager) advance(ctx context.Context, s *stateStore, records []Record, i
 	if err = ctx.Err(); err != nil {
 		return r, err
 	}
-	if err = target.Swap(ctx, from, to); err != nil {
+	direction := "apply"
+	if undo {
+		direction = "undo"
+	}
+	writeContext := context.WithValue(ctx, stageKey{}, stageIdentity{ID: r.ID, Direction: direction})
+	if err = target.Swap(writeContext, from, to); err != nil {
 		return r, err
 	}
 	phase := "target-written"

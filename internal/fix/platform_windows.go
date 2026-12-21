@@ -24,7 +24,7 @@ func fileMetadata(file *os.File, info os.FileInfo) (Image, error) {
 	if err != nil {
 		return Image{}, ErrTarget
 	}
-	if owner.String() != user.User.Sid.String() && !(windows.GetCurrentProcessToken().IsElevated() && owner.IsWellKnown(windows.WinBuiltinAdministratorsSid)) {
+	if owner.String() != user.User.Sid.String() && (!windows.GetCurrentProcessToken().IsElevated() || !owner.IsWellKnown(windows.WinBuiltinAdministratorsSid)) {
 		return Image{}, ErrScope
 	}
 	return Image{Present: true, Mode: uint32(info.Mode().Perm()), ACL: sd.String()}, nil

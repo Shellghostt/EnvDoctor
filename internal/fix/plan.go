@@ -17,6 +17,22 @@ type Planner struct {
 	Stat   func(string) (os.FileInfo, error)
 }
 
+func literalPath(raw string) (string, bool) {
+	if raw == "" || len(raw) > 4096 {
+		return "", false
+	}
+	for _, r := range raw {
+		if r < 32 || r == 127 {
+			return "", false
+		}
+	}
+	path := raw
+	if os.PathListSeparator == ';' && len(path) >= 2 && strings.HasPrefix(path, `"`) && strings.HasSuffix(path, `"`) {
+		path = path[1 : len(path)-1]
+	}
+	return path, filepath.IsAbs(path) && !strings.ContainsAny(path, "%$`") && !strings.HasPrefix(path, `\\`) && !strings.HasPrefix(path, "//")
+}
+
 func (p Planner) Build(ctx context.Context, target Target) (Plan, error) {
 	before, err := target.Read(ctx)
 	if err != nil {
@@ -52,11 +68,8 @@ func (p Planner) Build(ctx context.Context, target Target) (Plan, error) {
 				return Plan{}, ErrManual
 			}
 		}
-		path := raw
-		if os.PathListSeparator == ';' && len(path) >= 2 && strings.HasPrefix(path, `"`) && strings.HasSuffix(path, `"`) {
-			path = path[1 : len(path)-1]
-		}
-		if raw == "" || !filepath.IsAbs(path) || strings.ContainsAny(path, "%$`") || strings.HasPrefix(path, `\\`) || strings.HasPrefix(path, "//") {
+		path, literal := literalPath(raw)
+		if !literal {
 			continue
 		}
 		info, readErr := stat(path)

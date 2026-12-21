@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
+	"unicode/utf8"
 )
 
 type history struct {
@@ -16,6 +18,7 @@ type stateStore struct {
 	root *os.Root
 	lock *os.File
 	raw  *Image
+	held bool
 }
 
 func openState(home string, write bool) (*stateStore, error) {
@@ -103,6 +106,7 @@ func openState(home string, write bool) (*stateStore, error) {
 		store.close()
 		return nil, err
 	}
+	store.held = true
 	return store, nil
 }
 
@@ -111,11 +115,16 @@ func (s *stateStore) close() {
 		return
 	}
 	if s.lock != nil {
-		unlockFile(s.lock)
+		if s.held {
+			unlockFile(s.lock)
+		}
 		_ = s.lock.Close()
+		s.lock = nil
+		s.held = false
 	}
 	if s.root != nil {
 		_ = s.root.Close()
+		s.root = nil
 	}
 }
 
@@ -136,7 +145,65 @@ func validateRecord(r Record) bool {
 	if len(r.Before.Data) > limit || len(r.After.Data) > limit {
 		return false
 	}
+	var before, after string
+	if r.Target.Kind == "profile" {
+		a, b, v, e := profileSpan(r.Before.Data)
+		if e != nil {
+			return false
+		}
+		c, d, w, e := profileSpan(r.After.Data)
+		if e != nil {
+			return false
+		}
+		if !bytes.Equal(r.Before.Data[:a], r.After.Data[:c]) || !bytes.Equal(r.Before.Data[b:], r.After.Data[d:]) {
+			return false
+		}
+		before, after = v, w
+	} else {
+		if r.Before.ValueType != 1 && r.Before.ValueType != 2 || r.Before.Mode != 0 || r.Before.Group != 0 || r.Before.ACL != "" {
+			return false
+		}
+		before, after = string(r.Before.Data), string(r.After.Data)
+	}
+	if !validRemoval(before, after) {
+		return false
+	}
 	return r.Digest == recordDigest(r)
+}
+
+func validRemoval(before, after string) bool {
+	if len(before) > MaxPath || len(after) > MaxPath || !utf8.ValidString(before) || !utf8.ValidString(after) {
+		return false
+	}
+	for _, v := range []string{before, after} {
+		for _, r := range v {
+			if r < 32 || r == 127 {
+				return false
+			}
+		}
+	}
+	original := strings.Split(before, string(os.PathListSeparator))
+	kept := strings.Split(after, string(os.PathListSeparator))
+	if len(original) > MaxEntries || len(kept) > len(original) {
+		return false
+	}
+	index := 0
+	removed := false
+	hasLiteral := false
+	for _, entry := range original {
+		if index < len(kept) && entry == kept[index] {
+			index++
+			if _, ok := literalPath(entry); ok {
+				hasLiteral = true
+			}
+			continue
+		}
+		if _, ok := literalPath(entry); !ok {
+			return false
+		}
+		removed = true
+	}
+	return index == len(kept) && removed && hasLiteral
 }
 
 func (s *stateStore) load(ctx context.Context) ([]Record, error) {
@@ -180,6 +247,21 @@ func (s *stateStore) save(ctx context.Context, records []Record) error {
 	if len(records) > MaxRecords {
 		return ErrBounds
 	}
+	encodedImages := 0
+	ids := map[string]bool{}
+	for _, r := range records {
+		if len(r.Before.Data) > MaxProfile || len(r.After.Data) > MaxProfile || len(r.Before.ACL) > 64<<10 || len(r.Target.Path) > 4096 {
+			return ErrBounds
+		}
+		encodedImages += 4*((len(r.Before.Data)+2)/3) + 4*((len(r.After.Data)+2)/3)
+		if encodedImages > MaxJournal {
+			return ErrBounds
+		}
+		if ids[r.ID] {
+			return ErrJournal
+		}
+		ids[r.ID] = true
+	}
 	for i := range records {
 		records[i].Digest = recordDigest(records[i])
 		if !validateRecord(records[i]) {
@@ -194,7 +276,7 @@ func (s *stateStore) save(ctx context.Context, records []Record) error {
 	if len(data) > MaxJournal {
 		return ErrBounds
 	}
-	if err = atomicImage(ctx, s.root, "fixes.log", s.raw, Image{Data: data}, MaxJournal, true); err != nil {
+	if err = atomicImage(ctx, s.root, "fixes.log", s.raw, Image{Data: data}, MaxJournal, true, nil); err != nil {
 		return err
 	}
 	image, err := readRootImage(ctx, s.root, "fixes.log", MaxJournal)

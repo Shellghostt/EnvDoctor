@@ -103,9 +103,12 @@ func validID(id string) bool {
 		return false
 	}
 	for _, c := range id {
-		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
 			return false
 		}
 	}
 	return true
 }
+
+// ValidRecordID lets flag validation reject malformed recovery IDs before I/O.
+func ValidRecordID(id string) bool { return validID(id) }

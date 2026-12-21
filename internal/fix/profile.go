@@ -15,7 +15,10 @@ import (
 var shellAssignment = regexp.MustCompile(`^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)='([^']*)'[ \t]*(?:#.*)?$`)
 var powershellAssignment = regexp.MustCompile(`(?i)^[ \t]*\$env:([A-Z_][A-Z0-9_]*)[ \t]*=[ \t]*'((?:[^']|'')*)'[ \t]*(?:#.*)?$`)
 
-type ProfileTarget struct{ Home, Path string }
+type ProfileTarget struct {
+	Home, Path    string
+	beforeReplace func() error
+}
 
 func (t ProfileTarget) Spec() TargetSpec { return TargetSpec{Kind: "profile", Path: t.Path} }
 
@@ -31,6 +34,10 @@ func containedParent(home, path string) (*os.Root, string, error) {
 	}
 	rel, err := filepath.Rel(home, path)
 	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || filepath.IsAbs(rel) {
+		return nil, "", ErrScope
+	}
+	first := strings.Split(rel, string(os.PathSeparator))[0]
+	if strings.EqualFold(first, ".envdoctor") {
 		return nil, "", ErrScope
 	}
 	root, err := os.OpenRoot(home)
@@ -110,7 +117,18 @@ func (t ProfileTarget) Read(ctx context.Context) (Image, error) {
 		return Image{}, err
 	}
 	defer func() { _ = root.Close() }()
-	return readRootImage(ctx, root, name, MaxProfile)
+	parent, err := root.Stat(".")
+	if err != nil {
+		return Image{}, ErrTarget
+	}
+	if parent.Mode().Perm()&0200 == 0 {
+		return Image{}, ErrScope
+	}
+	image, err := readRootImage(ctx, root, name, MaxProfile)
+	if err == nil && image.Mode&0200 == 0 {
+		return Image{}, ErrScope
+	}
+	return image, err
 }
 
 // profileSpan accepts a static assignment-only profile, never a shell program.
@@ -196,5 +214,5 @@ func (t ProfileTarget) Swap(ctx context.Context, before, after Image) error {
 	if !sameMetadata(before, after) {
 		return ErrJournal
 	}
-	return atomicImage(ctx, root, name, &before, after, MaxProfile, false)
+	return atomicImage(ctx, root, name, &before, after, MaxProfile, false, t.beforeReplace)
 }
