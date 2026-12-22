@@ -1,6 +1,6 @@
 # EnvDoctor Architecture
 
-**Status: M1–M4 merged; M5 implemented and locally verified; final M5 three-OS CI pending.**
+**Status: M1–M4 merged; M5 implemented and verified, including native three-OS CI.**
 Nine collectors feed twelve pure rules and terminal/plain/Markdown/JSON reports. Offline metadata commands,
 generated pages and validated bundle diagnosis share the same registry. M5 adds bounded ENV003 repair.
 The authoritative specification is [PLAN.md](PLAN.md); [ADR 0005](adr/0005-m3-evidence-and-rule-registry.md)
@@ -145,4 +145,4 @@ and excluded from bundles because complete before/after images can contain secre
 [Usage and limits](guides/safe-remediation.md) define static-profile grammar, metadata, permissions,
 capacity and crash-recovery scope. [M5 validation](testing/m5-safe-remediation.md) records native
 Windows/Linux race, isolated registry/filesystem/process tests and six static builds. Native
-macOS runtime and final published M5 CI remain pending.
+Windows/Ubuntu/macOS race, tests and builds pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430).

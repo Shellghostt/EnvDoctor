@@ -30,6 +30,9 @@ or PowerShell `$env:Path = 'C:\Tools;C:\missing'`. PowerShell doubled apostrophe
 Complex scripts, interpolation, multiple PATH assignments and creating new profiles are manual.
 Unrelated bytes and line endings remain intact. POSIX mode/group or Windows owner/DACL are
 preserved; inode, timestamps and arbitrary extended metadata are outside this contract.
+Windows also preserves the primary group. Comparable security descriptors omit only Windows'
+auto-inherited bookkeeping marker; owners, groups, ACE rights/flags and inheritance protection
+remain part of conflict detection and readback verification.
 
 Order, duplicate entries, empty entries, relative paths, variable references and UNC paths are
 retained. Inspection errors are not missing-directory evidence. At least one known existing

@@ -97,5 +97,5 @@ No initialization or upgrade was performed. This is navigation coverage, not a c
 [M5 validation](testing/m5-safe-remediation.md) records 12 isolated apply/undo lifecycles:
 1.0258825 s, retained heap 428,088 → 510,376 bytes after GC, goroutine delta 0, no owned stage
 leaks. Windows and non-root Linux race suites, six static builds, bounds and vulnerability checks
-pass locally. Final M5 published three-OS CI remains pending. No JavaScript or Java analyzer
+pass locally. [Final M5 published three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes. No JavaScript or Java analyzer
 was represented as Go runtime evidence.

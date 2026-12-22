@@ -2,16 +2,16 @@
 
 > A cross-platform CLI that detects, diagnoses and helps resolve development environment problems.
 
-![status](https://img.shields.io/badge/status-M5_local_verified-green)
+![status](https://img.shields.io/badge/status-M5_verified-green)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Go](https://img.shields.io/badge/go-1.26-00ADD8?logo=go&logoColor=white)
 
-**Status: M1–M4 merged; M5 implemented and locally verified on `feat/m5-implementation`.**
+**Status: M1–M4 merged; M5 implemented and verified on `feat/m5-implementation`.**
 Native Windows/Ubuntu/macOS race, tests and builds, lint and the vulnerability scan passed in
 [M4 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/44421272870).
 [PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) is merged. M5 adds guarded ENV003 PATH cleanup,
 private before/after history, resume and undo. Windows and Linux race suites pass locally;
-final M5 GitHub CI and native macOS runtime checks are pending. Read the
+native Windows/Ubuntu/macOS race, tests and builds pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430). Read the
 [M5 validation record](docs/testing/m5-safe-remediation.md).
 Nine collectors feed twelve rules covering platform, shell, PATH, Python/Node runtime, requested TCP ports,
 effective Git config, local Docker/API metadata, explicit project dependencies and proxy configuration.
@@ -46,7 +46,7 @@ explains the cause instead of dumping raw output.
 | Generate redacted diagnostic bundles and evaluate them offline | M4 | **Implemented and verified** locally and in native CI |
 | Human-readable reports | M2/M4 | Plain text, scrolling terminal viewer and escaped Markdown |
 | JSON export | M1 | **Done** |
-| Safe, opt-in automated remediation | M5 | **Locally verified**, bounded ENV003 cleanup; final CI pending |
+| Safe, opt-in automated remediation | M5 | **Verified**, bounded ENV003 cleanup and native three-OS CI |
 | Windows, Linux and macOS support | M2/M6 | Three-OS code and fixtures; signed release/clean-host verification is M6 |
 
 ## Architecture
@@ -286,7 +286,7 @@ allocation measurements and limits are in [M4 validation](docs/testing/m4-valida
 
 M5 also passes the native Windows and non-root Linux race suites, six static builds and
 `govulncheck -test ./...`. [M5 validation](docs/testing/m5-safe-remediation.md) records isolation,
-interruption/recovery, permissions, bounds and resource measurements. Final M5 three-OS CI is pending.
+interruption/recovery, permissions, bounds and resource measurements. [Final M5 three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes.
 
 `make docs` regenerates all twelve rule pages from the same registry as findings, `explain` and `rules`.
 `make check-docs` and CI detect documentation drift. Do not edit generated pages directly.
@@ -331,7 +331,7 @@ M4 ENV-024–ENV-026 are merged through PR #4 and verified under the
 [Validation](docs/testing/m4-validation.md) records local evidence and passing native GitHub CI;
 [PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) is merged. M5 adds guarded ENV003 PATH cleanup,
 private before/after history, resume and undo. Windows and Linux race suites pass locally;
-final M5 GitHub CI and native macOS runtime checks are pending. Read the
+native Windows/Ubuntu/macOS race, tests and builds pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430). Read the
 [M5 validation record](docs/testing/m5-safe-remediation.md).
 
 | Milestone | Deliverable | Status |
@@ -340,7 +340,7 @@ final M5 GitHub CI and native macOS runtime checks are pending. Read the
 | M2 | Cross-platform collectors and rules ENV001–ENV006 | **Done (merged)** |
 | M3 | Rules ENV007–ENV012, Docker/dependency/proxy evidence, offline registry commands | **Done (merged)** |
 | M4 | Terminal viewer, Markdown, redacted bundles and offline diagnosis | **Done (merged)** |
-| M5 | Safe, confirmed ENV003 remediation, private history, resume/undo | **Locally verified**, final CI pending |
+| M5 | Safe, confirmed ENV003 remediation, private history, resume/undo | **Verified**, native three-OS CI passes; not merged |
 | M6 | Windows, Linux, macOS packaging and signed releases | Not started |
 
 This roadmap mirrors [docs/PLAN.md](docs/PLAN.md) section 12. If the two disagree, the plan is correct and

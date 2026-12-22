@@ -32,8 +32,8 @@ was accepted and committed before implementation. The [M3 requirements](phases/M
 and acceptance contract; [M3 validation](testing/m3-validation.md) records the final commands and limits.
 The [development-tool audit](DEVELOPMENT-TOOLS.md) records actual coverage and profiling limits.
 M4 is **complete and merged** through [PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4)
-at `a2f101e`. Native M4 GitHub CI passed. M5 ENV-027/028 are implemented and locally verified
-on `feat/m5-implementation`; final published M5 CI and native macOS runtime tests are pending.
+at `a2f101e`. Native M4 GitHub CI passed. M5 ENV-027/028 are implemented and verified
+on `feat/m5-implementation`; native Windows/Ubuntu/macOS race, tests and builds pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430).
 Read [M5 requirements](phases/M5.md), accepted [ADR 0007](adr/0007-m5-guarded-remediation.md),
 [usage/recovery](guides/safe-remediation.md) and [validation](testing/m5-safe-remediation.md).
 [M4 requirements](phases/M4.md) and accepted [ADR 0006](adr/0006-m4-reports-and-bundles.md) define
@@ -45,7 +45,7 @@ project: EnvDoctor
 status: mvp
 version: 0.1.0
 builds: true
-functional: partial            # M1-M4 merged; M5 local gates pass, final CI pending; M6 remains
+functional: partial            # M1-M4 merged; M5 local and native three-OS CI gates pass; M6 remains
 
 implemented:
   - cobra CLI with diagnose, version, offline explain and rules --json
@@ -567,11 +567,11 @@ its own version/redaction/omission policy. [M4 validation](testing/m4-validation
 
 **Deliverable:** `fix` command with dry run, confirmation, apply, verify and undo.
 
-Status: **Implemented and locally verified**, ENV-027/028. Only confirmed missing literal PATH
+Status: **Implemented and verified**, ENV-027/028. Only confirmed missing literal PATH
 entries under ENV003 are automatic; supported static profiles and current-user registry only.
 [ADR 0007](adr/0007-m5-guarded-remediation.md) was accepted before code.
 [Validation](testing/m5-safe-remediation.md) maps acceptance to Windows/Linux and isolated
-process/registry tests. Final M5 three-OS GitHub CI remains pending; the feature branch is published, with no merge yet.
+process/registry tests. [Final M5 three-OS GitHub CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes; the branch is published, with no merge yet.
 
 **Acceptance criteria**
 
@@ -708,7 +708,7 @@ Explicitly out of scope: malware detection, host compromise assessment.
 commands and allowlisted bundles/offline diagnosis are implemented and locally tested. Native Windows/
 Linux race and all six static builds pass. Native M3 and M4 three-OS GitHub CI passed.
 M5 bounded ENV003 fixes, private history, resume and undo pass local Windows/Linux race and security
-checks; final published M5 CI and native macOS runtime checks remain pending. Rules ENV013–ENV018,
+checks; [final published M5 three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) also passes. Rules ENV013–ENV018,
 broader repairs and signed releases remain future work. Runtime discovery does not
 execute PATH candidates and unknown
 metadata stays unknown. Optional proxy reachability requires explicit opt-in.
@@ -742,7 +742,7 @@ metadata stays unknown. Optional proxy reachability requires explicit opt-in.
 2. `make build && ./bin/envdoctor diagnose`; compare what it prints with section 0's `functional` field.
 3. Pick the next unchecked item in the current milestone. Rules come with fixtures or they do not come.
    M5 requirements are in [phases/M5.md](phases/M5.md); ADR 0007 is accepted. Local gates pass;
-   final published three-OS M5 CI remains pending. Preserve accepted export/CLI and safety contracts.
+   [final published three-OS M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes. Preserve accepted export/CLI and safety contracts.
    See [M5 validation](testing/m5-safe-remediation.md); PR #4 is merged.
 4. Run `make test` — golden fixtures will tell you immediately if a rule change broke another platform.
 5. Never add a fix without the safety model. If in doubt, print the command instead of running it.

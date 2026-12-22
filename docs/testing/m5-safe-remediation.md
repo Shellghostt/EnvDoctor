@@ -24,8 +24,8 @@ before implementation with go1.26.11; M5 updates the patched toolchain without c
 The canonical native run includes all 172 unchanged golden cases, schema checks, M4 bundle and
 report tests. Native integration took 20.610 s; Windows race integration took 23.233 s.
 Linux race integration took 30.777 s. Native macOS runtime tests and the final three-OS GitHub
-matrix have **not** run for M5. Static Darwin compilation is not native runtime evidence.
-The branch is now published; no PR or merge has been performed. Final M5 CI is pending.
+matrix now pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430). Static Darwin compilation remains separate evidence.
+The branch is now published; no PR or merge has been performed. Final M5 CI passes.
 
 The first native lint run reported four simplification findings, fixed without exclusions.
 Native ACL testing exposed the informational Windows auto-inheritance flag; validation now accepts
@@ -75,7 +75,9 @@ target mutation; no automatic pruning loses recovery images. Large journal alloc
 | darwin/amd64 | 5,419,776 |
 | darwin/arm64 | 5,156,690 |
 
-Builds are local verification artifacts, not signed releases. Raw logs and binaries remain under
+These six sizes describe the initial local build. After the Windows metadata correction below,
+native windows/amd64 rebuilt at 5,700,608 bytes and windows/arm64 at 5,292,032 bytes. Unix source
+is unchanged. These remain verification artifacts, not signed releases. Raw logs and binaries remain under
 the workspace's ignored `.codex-temp/envdoctor-m5-*` paths. Primary logs: `envdoctor-m5-final-native.log`,
 `envdoctor-m5-linux-race.log`, `envdoctor-m5-security.log` and `envdoctor-m5-resources.log`.
 The read-only Linux container used temporary caches and was removed on completion.
@@ -88,4 +90,27 @@ Persisted readback does not update existing process environments. Exact comparis
 unrelated edits but do not create a transaction with other editors. Atomic local profile replacement
 and recorded recovery cover tested process termination; network filesystem and arbitrary power-loss
 guarantees are outside scope. Checksums detect corruption, not malicious edits by the journal owner.
-Three-OS published CI remains required before merge readiness.
+Three-OS published CI passes; no merge or release has been performed.
+
+## Published CI follow-up
+
+The first published Windows run caught a platform difference absent on the developer host:
+legacy ACLs gained the automatic-inheritance bookkeeping marker, and an unrequested primary-group
+field appeared in the original descriptor but not the replacement. `9c32487` explicitly queries
+and restores the primary group and normalizes only `SE_DACL_AUTO_INHERITED` in comparable images.
+It retains exact owner/group/ACE rights, ACE inheritance flags, protection and content checks.
+The regression test rejects changes to each of these fields, including the auto-inherit request flag.
+Microsoft documents the marker set by the modern setter in
+[automatic propagation](https://learn.microsoft.com/en-us/windows/win32/secauthz/automatic-propagation-of-inheritable-aces).
+
+After this fix, every Windows repair/recovery test passed except an independent privacy assertion
+that compared a numeric current-user SID with Windows' `LA` alias. `6cc9c94` changes that assertion
+to inspect native ACEs and compare SID identities, requiring exactly current-user/SYSTEM allow
+entries with full file rights and a protected DACL. Production privacy checks were unchanged.
+The final local relevant Windows race packages pass (fix 5.886 s, CLI 18.709 s, integration 23.550 s),
+as do native lint/build/docs, the repeated audit and the Windows arm64 static build. The final
+privacy/metadata tests also pass under race detection. Published final CI status is recorded below.
+
+Final source CI: [run 50930880430](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) at `6cc9c94` passed all five jobs: Windows, Ubuntu and macOS
+race/tests/builds, lint and the vulnerability scan. This supersedes the initial failed Windows
+runs; no test, safety guard, budget or permission requirement was disabled.

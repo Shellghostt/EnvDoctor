@@ -38,7 +38,7 @@ findings are reviewed evidence, not output regenerated from the implementation. 
 [M3 validation](docs/testing/m3-validation.md) for native Windows and Linux race commands and limits.
 [M4 validation](docs/testing/m4-validation.md) records terminal, sharing, archive, offline and resource
 cases. M4 local gates and native Windows/Ubuntu/macOS GitHub CI pass.
-M5 Windows/non-root Linux race checks pass locally; native macOS and final published CI remain pending.
+M5 Windows/non-root Linux race checks pass locally; [published three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) also passes.
 See [M5 validation](docs/testing/m5-safe-remediation.md). Remediation tests must use temporary homes,
 profiles and private registry test keys; never apply a fix to the developer's actual environment.
 Windows race tests need a 64-bit MinGW-w64-compatible GCC configured in Go's CC/CXX; ordinary static

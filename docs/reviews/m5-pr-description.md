@@ -28,8 +28,8 @@ registry test keys, cover real process termination and OS locking, and refuse ex
 unsafe targets, corrupt history and capacity violations. Twelve apply/undo cycles retained
 82,288 bytes after GC with zero goroutine growth. See [validation](../testing/m5-safe-remediation.md).
 
-Final native Windows/Ubuntu/macOS GitHub CI remains pending publication. Native macOS runtime
-behavior has not been tested locally. Profile metadata preservation is limited to supported
+[Final native Windows/Ubuntu/macOS GitHub CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes, including race, tests, builds,
+lint and the vulnerability scan. Native macOS evidence comes from CI. Profile metadata preservation is limited to supported
 mode/group or owner/DACL; persisted configuration does not update existing process environments.
 Complete before/after history can contain secrets and must remain private. See
 [usage and recovery](../guides/safe-remediation.md) for exact scope and failure handling.
@@ -40,8 +40,8 @@ Complete before/after history can contain secrets and must remain private. See
 - [x] Native lint passes
 - [x] Usage, architecture, milestone and status documentation updated
 - [x] ADR accepted before implementation
-- [x] Claims distinguish local checks from pending published CI
+- [x] Claims distinguish local checks from published native CI
 - [x] No real environment repair, secrets or customer data added
-- [ ] Final published three-OS CI passes before merge
+- [x] Final published three-OS CI passes before merge
 
 This is a review draft for the published `feat/m5-implementation` branch. No PR has been created.

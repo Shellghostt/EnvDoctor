@@ -12,7 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - M5 `fix` previews and opt-in ENV003 missing-literal-PATH cleanup for supported static profiles
   and current-user Windows registry, with private before/after history, resume and guarded undo.
   See [usage](docs/guides/safe-remediation.md) and [validation](docs/testing/m5-safe-remediation.md).
-  Native Windows/Linux race checks pass locally; final M5 three-OS CI remains pending.
+  Native Windows/Linux race checks and [published three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) pass.
 
 - M4 ENV-024–ENV-026: scrolling Bubble Tea reports with plain fallback, explicit
   `--format text|markdown|json`, `--plain` and escaped, bounded Markdown export.
