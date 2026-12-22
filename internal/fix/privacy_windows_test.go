@@ -4,8 +4,8 @@ package fix
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
@@ -29,9 +29,32 @@ func TestM5HistoryHasProtectedCurrentUserAndSystemOnlyACL(t *testing.T) {
 		if err != nil || flags&windows.SE_DACL_PROTECTED == 0 {
 			t.Fatal("unprotected state ACL", err)
 		}
-		sddl := sd.String()
-		if strings.Count(sddl, "(") != 2 || !strings.Contains(sddl, ";;;SY)") || !strings.Contains(sddl, ";;;"+user.User.Sid.String()+")") {
-			t.Fatal("unexpected principals in private state ACL")
+		dacl, _, err := sd.DACL()
+		if err != nil || dacl == nil || dacl.AceCount != 2 {
+			t.Fatal("private state must have exactly two ACEs", err)
+		}
+		seenUser, seenSystem := false, false
+		for n := uint32(0); n < uint32(dacl.AceCount); n++ {
+			var ace *windows.ACCESS_ALLOWED_ACE
+			if err := windows.GetAce(dacl, n, &ace); err != nil {
+				t.Fatal(err)
+			}
+			const fileAllAccess = windows.STANDARD_RIGHTS_REQUIRED | windows.SYNCHRONIZE | 0x1ff
+			if ace.Header.AceType != windows.ACCESS_ALLOWED_ACE_TYPE || ace.Header.AceFlags&windows.INHERITED_ACE != 0 || ace.Mask != fileAllAccess {
+				t.Fatal("unexpected private state ACE type, flags or rights")
+			}
+			sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart))
+			switch {
+			case sid.Equals(user.User.Sid):
+				seenUser = true
+			case sid.IsWellKnown(windows.WinLocalSystemSid):
+				seenSystem = true
+			default:
+				t.Fatal("unexpected principal in private state ACL")
+			}
+		}
+		if !seenUser || !seenSystem {
+			t.Fatal("private state must allow the current user and SYSTEM")
 		}
 	}
 }
