@@ -68,6 +68,9 @@ func Main(args []string, app App) int {
 			app.bundleMode = true
 		}
 	}
+	if len(args) > 1 && args[1] == "fix" {
+		app.bundleMode = false
+	}
 
 	root := app.newRoot()
 	root.SetArgs(args[1:])
@@ -154,8 +157,8 @@ func (a *App) newRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "envdoctor",
 		Short: "Diagnose development environment problems",
-		Long: "EnvDoctor inspects this machine, applies explicit rules and explains what is wrong.\n" +
-			"It never modifies anything unless you run a fix command and confirm it.",
+		Long: "EnvDoctor inspects this machine, applies explicit rules and explains findings.\n" +
+			"Diagnosis never applies fixes. Use fix to preview, and add --yes to apply supported remediation.",
 		Version:       a.Version,
 		SilenceErrors: true,
 		SilenceUsage:  true,
@@ -166,6 +169,7 @@ func (a *App) newRoot() *cobra.Command {
 
 	root.AddCommand(a.newDiagnoseCommand())
 	root.AddCommand(a.newBundleCommand())
+	root.AddCommand(a.newFixCommand())
 	root.AddCommand(a.newVersionCommand())
 	root.AddCommand(a.newExplainCommand())
 	root.AddCommand(a.newRulesCommand())

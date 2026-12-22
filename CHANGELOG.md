@@ -9,6 +9,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- M5 `fix` previews and opt-in ENV003 missing-literal-PATH cleanup for supported static profiles
+  and current-user Windows registry, with private before/after history, resume and guarded undo.
+  See [usage](docs/guides/safe-remediation.md) and [validation](docs/testing/m5-safe-remediation.md).
+  Native Windows/Linux race checks and [published three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) pass.
+
 - M4 ENV-024–ENV-026: scrolling Bubble Tea reports with plain fallback, explicit
   `--format text|markdown|json`, `--plain` and escaped, bounded Markdown export.
 - Version-1 diagnostic bundles with typed allowlisted sharing evidence, opaque path/host aliases,
@@ -45,6 +50,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   for code navigation. Nothing in the build or in CI depends on it.
 
 ### Changed
+
+- M5 pins toolchain go1.26.12 and audits test dependencies with `govulncheck -test ./...`.
 
 - Optional bundle-source metadata extends report schema v1 and stays absent from ordinary reports.
 - Terminal dependencies are pinned/audited, including Bubble Tea v1.3.10, x/term v0.48.0,
@@ -86,7 +93,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Planned
 
-- Rules ENV013–ENV018, confirmed fixes and signed releases.
+- Rules ENV013–ENV018, broader remediation and signed releases.
 
 ## [0.1.0] - 2026-11-13
 

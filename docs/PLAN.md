@@ -12,7 +12,7 @@ depends_on:
   - No runtime dependencies (single static binary)
   - Docker (optional, only for testing rules that inspect Docker)
 created: 2026-11-13
-updated: 2026-11-19
+updated: 2026-12-22
 ---
 
 # EnvDoctor — Implementation Plan
@@ -31,9 +31,11 @@ merged at `6cf358138ecd3bedf086f22536a30562fb673e4e`; its
 was accepted and committed before implementation. The [M3 requirements](phases/M3.md) define the evidence
 and acceptance contract; [M3 validation](testing/m3-validation.md) records the final commands and limits.
 The [development-tool audit](DEVELOPMENT-TOOLS.md) records actual coverage and profiling limits.
-M4 is **implemented and verified** on `feat/m4-implementation` at `c532dc3`, including the
-published preparation commit `2be420a`. Native M4 GitHub CI passed;
-[PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) is open for review.
+M4 is **complete and merged** through [PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4)
+at `a2f101e`. Native M4 GitHub CI passed. M5 ENV-027/028 are implemented and verified
+on `feat/m5-implementation`; native Windows/Ubuntu/macOS race, tests and builds pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430).
+Read [M5 requirements](phases/M5.md), accepted [ADR 0007](adr/0007-m5-guarded-remediation.md),
+[usage/recovery](guides/safe-remediation.md) and [validation](testing/m5-safe-remediation.md).
 [M4 requirements](phases/M4.md) and accepted [ADR 0006](adr/0006-m4-reports-and-bundles.md) define
 formats, allowlisted bundle export and offline diagnosis. [M4 validation](testing/m4-validation.md)
 records executed local gates, bounds, privacy, terminal evidence and passing native GitHub CI.
@@ -43,7 +45,7 @@ project: EnvDoctor
 status: mvp
 version: 0.1.0
 builds: true
-functional: partial            # M1-M4 verified; M5-M6 remain
+functional: partial            # M1-M4 merged; M5 local and native three-OS CI gates pass; M6 remains
 
 implemented:
   - cobra CLI with diagnose, version, offline explain and rules --json
@@ -65,6 +67,7 @@ implemented:
   - explicit text/markdown/json formats, plain fallback and a scrolling Bubble Tea viewer
   - bounded allowlisted ZIP bundles with atomic publication and structured optional diagnostics
   - diagnose --from-bundle with current-rule evaluation, capture provenance and explicit omissions
+  - fix preview and opt-in bounded ENV003 cleanup, private before/after journal, resume and undo
   - documented exit codes 0/1/2/3/4
   - compatible snapshot/report schema v1 additions and separate project/registry v1 schemas
   - 172 golden fixtures including the unchanged 54 M2 cases and 118 additional cases
@@ -75,7 +78,7 @@ implemented:
 
 not_implemented:
   - diagnostic rules ENV013-ENV018
-  - fixes and undo
+  - general-purpose fixes beyond supported ENV003 cleanup
   - signed releases and install docs
   - --debug-snapshot
 
@@ -299,13 +302,15 @@ probe TCP port 2375. See ADRs 0004/0005 and the committed schemas for field and 
 envdoctor diagnose [--format <text|markdown|json>] [--plain] [--json] [--component <name>] [--rule <id>] [--verbose] [--port <ports>] [--fixture-dir <dir> | --from-bundle <file>] [--probe-network] [--package-manager <name>[@<version>]]
 envdoctor explain <rule-id>
 envdoctor bundle [--output <file>] [--include-logs]
-envdoctor fix [--rule <id>] [--dry-run] [--yes]
+envdoctor fix [--rule <id>] [--profile <existing-file>] [--yes]
+envdoctor fix --list
+envdoctor fix (--undo <record-id> | --resume <record-id>) [--yes]
 envdoctor rules [--json]
 envdoctor version
 ```
 
-Implemented through M4: `diagnose`, `bundle`, `version`, offline `explain` and `rules`/`rules --json`.
-`fix` remains planned; see section 0 for the authoritative list. Unknown rule IDs and invalid
+Implemented: `diagnose`, `bundle`, `version`, offline `explain`, `rules`/`rules --json` and M5 `fix`.
+`fix` previews by default; only ENV003 has an automatic action. See section 0 for the authoritative list. Unknown rule IDs and invalid
 metadata arguments exit 4; output failures exit 3.
 
 M4 format/plain/bundle-input flags and bundle command semantics are accepted in
@@ -424,10 +429,10 @@ Rules may propose fixes. Nothing else may.
 
 | Property | Meaning |
 |---|---|
-| `commands` | Exact commands, shown before execution |
+| `commands` | Manual instructions; automatic ENV003 uses a fixed action and executes no shell |
 | `automatic` | Whether `envdoctor fix` can perform it without a shell |
 | `requiresElevation` | If true, the fix is never applied by the tool; it prints the command |
-| `reversible` | If false, `--yes` is not enough; the user must type the rule id to confirm |
+| `reversible` | If false, M5 remains manual even with `--yes` (ADR 0007) |
 
 **Hard rules:**
 
@@ -540,7 +545,7 @@ tests and records local measurements without claiming M6 clean-host/release cove
 
 **Deliverable:** polished terminal output (Bubble Tea when TTY), Markdown export, `bundle` command.
 
-Status: **Implemented and verified; native M4 GitHub CI passed, PR #4 open for review.**
+Status: **Complete and merged through PR #4; native M4 GitHub CI passed.**
 ADR 0006 was accepted before dependent code. Follow [M4 requirements](phases/M4.md) and
 [accepted ADR 0006](adr/0006-m4-reports-and-bundles.md). Bundle input/export has
 its own version/redaction/omission policy. [M4 validation](testing/m4-validation.md) maps acceptance to executed evidence.
@@ -562,13 +567,19 @@ its own version/redaction/omission policy. [M4 validation](testing/m4-validation
 
 **Deliverable:** `fix` command with dry run, confirmation, apply, verify and undo.
 
+Status: **Implemented and verified**, ENV-027/028. Only confirmed missing literal PATH
+entries under ENV003 are automatic; supported static profiles and current-user registry only.
+[ADR 0007](adr/0007-m5-guarded-remediation.md) was accepted before code.
+[Validation](testing/m5-safe-remediation.md) maps acceptance to Windows/Linux and isolated
+process/registry tests. [Final M5 three-OS GitHub CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes; the branch is published, with no merge yet.
+
 **Acceptance criteria**
 
-- [ ] `fix` without `--yes` changes nothing (test compares filesystem and PATH before/after)
-- [ ] Applying a PATH fix is reversible via `fix --undo`
-- [ ] Elevation-requiring fixes print the command and never execute
-- [ ] Every applied fix is logged with before/after
-- [ ] Interrupting a fix mid-way leaves a resumable record and never a half-written profile
+- [x] `fix` without `--yes` changes nothing (test compares filesystem and PATH before/after)
+- [x] Applying a PATH fix is reversible via `fix --undo`
+- [x] Elevation-requiring fixes print the command and never execute
+- [x] Every applied fix is logged with before/after
+- [x] Interrupting a fix mid-way leaves a resumable record and never a half-written profile
 
 ### M6 — Three-platform release
 
@@ -686,7 +697,7 @@ Explicitly out of scope: malware detection, host compromise assessment.
 
 1. Should `diagnose` exit non-zero by default in CI, or require `--strict`? *Current: non-zero on error, so
    problems are not silently ignored.*
-2. How long do fix logs live in `~/.envdoctor/`? *Planned: 90 days, pruned on startup; fixes are M5.*
+2. How long do fix logs live in `~/.envdoctor/`? *Current: bounded at 128 records/16 MiB; no automatic pruning. Preserve history for recovery; see ADR 0007.*
 3. Is a rule registry format needed for team rule packs before v1.0? *Current: no, post-1.0.*
 
 ---
@@ -696,7 +707,9 @@ Explicitly out of scope: malware detection, host compromise assessment.
 **Facts:** M1–M4 collection, twelve pure rules, terminal/plain/Markdown/JSON reporting, offline metadata
 commands and allowlisted bundles/offline diagnosis are implemented and locally tested. Native Windows/
 Linux race and all six static builds pass. Native M3 and M4 three-OS GitHub CI passed.
-Automatic fixes, rules ENV013–ENV018 and signed releases remain future work. Runtime discovery does not
+M5 bounded ENV003 fixes, private history, resume and undo pass local Windows/Linux race and security
+checks; [final published M5 three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) also passes. Rules ENV013–ENV018,
+broader repairs and signed releases remain future work. Runtime discovery does not
 execute PATH candidates and unknown
 metadata stays unknown. Optional proxy reachability requires explicit opt-in.
 
@@ -728,8 +741,8 @@ metadata stays unknown. Optional proxy reachability requires explicit opt-in.
 1. Read sections 0, 3 and 9. Ten minutes.
 2. `make build && ./bin/envdoctor diagnose`; compare what it prints with section 0's `functional` field.
 3. Pick the next unchecked item in the current milestone. Rules come with fixtures or they do not come.
-   M4 requirements are in [phases/M4.md](phases/M4.md); ADR 0006 is accepted. Implementation was requested
-   on 2026-11-19 and is verified at `c532dc3`, including native GitHub CI. Preserve accepted export/CLI
-   decisions; PR #4 is open for review. See [M4 validation](testing/m4-validation.md).
+   M5 requirements are in [phases/M5.md](phases/M5.md); ADR 0007 is accepted. Local gates pass;
+   [final published three-OS M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes. Preserve accepted export/CLI and safety contracts.
+   See [M5 validation](testing/m5-safe-remediation.md); PR #4 is merged.
 4. Run `make test` — golden fixtures will tell you immediately if a rule change broke another platform.
 5. Never add a fix without the safety model. If in doubt, print the command instead of running it.

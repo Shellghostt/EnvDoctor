@@ -2,14 +2,17 @@
 
 > A cross-platform CLI that detects, diagnoses and helps resolve development environment problems.
 
-![status](https://img.shields.io/badge/status-M4_verified-green)
+![status](https://img.shields.io/badge/status-M5_verified-green)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Go](https://img.shields.io/badge/go-1.26-00ADD8?logo=go&logoColor=white)
 
-**Status: M1–M3 merged; M4 implemented and verified on `feat/m4-implementation`.**
+**Status: M1–M4 merged; M5 implemented and verified on `feat/m5-implementation`.**
 Native Windows/Ubuntu/macOS race, tests and builds, lint and the vulnerability scan passed in
 [M4 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/44421272870).
-[PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) is open for review.
+[PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) is merged. M5 adds guarded ENV003 PATH cleanup,
+private before/after history, resume and undo. Windows and Linux race suites pass locally;
+native Windows/Ubuntu/macOS race, tests and builds pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430). Read the
+[M5 validation record](docs/testing/m5-safe-remediation.md).
 Nine collectors feed twelve rules covering platform, shell, PATH, Python/Node runtime, requested TCP ports,
 effective Git config, local Docker/API metadata, explicit project dependencies and proxy configuration.
 Reports support a scrolling terminal viewer, plain text, Markdown and versioned JSON.
@@ -43,7 +46,7 @@ explains the cause instead of dumping raw output.
 | Generate redacted diagnostic bundles and evaluate them offline | M4 | **Implemented and verified** locally and in native CI |
 | Human-readable reports | M2/M4 | Plain text, scrolling terminal viewer and escaped Markdown |
 | JSON export | M1 | **Done** |
-| Safe, opt-in automated remediation | M5 | Not started |
+| Safe, opt-in automated remediation | M5 | **Verified**, bounded ENV003 cleanup and native three-OS CI |
 | Windows, Linux and macOS support | M2/M6 | Three-OS code and fixtures; signed release/clean-host verification is M6 |
 
 ## Architecture
@@ -75,13 +78,13 @@ might not exist, and no fix may run without explicit confirmation.
 Requires Go 1.26+ and GNU Make for the canonical targets. From the repository root, in PowerShell:
 
 ```powershell
-$env:GOTOOLCHAIN='go1.26.11'
+$env:GOTOOLCHAIN='go1.26.12'
 make build
 .\bin\envdoctor.exe diagnose
 .\bin\envdoctor.exe diagnose --port 3000,8080
 ```
 
-On Linux/macOS use `GOTOOLCHAIN=go1.26.11 make build` and `./bin/envdoctor diagnose`.
+On Linux/macOS use `GOTOOLCHAIN=go1.26.12 make build` and `./bin/envdoctor diagnose`.
 The build target disables CGO and chooses the platform's executable suffix.
 Port inspection runs only when you provide `--port`; a listening service is not automatically a conflict.
 
@@ -171,6 +174,23 @@ diagnosis. A degraded report still contains the findings that could be evaluated
 comma-separated values and repeated flags. `--fixture-dir` reads one version-1 `snapshot.json` up to 8 MiB;
 it rejects unknown fields, trailing documents and unsupported versions, and invokes no collectors.
 
+## Previewing a PATH repair
+
+```text
+envdoctor fix
+envdoctor fix --profile /home/me/.profile
+envdoctor fix --profile /home/me/.profile --yes
+envdoctor fix --list
+envdoctor fix --undo <record-id> --yes
+```
+
+Without `--yes`, repairs and recovery are read-only previews. Windows defaults to current-user
+registry PATH; Unix selects a supported existing shell profile. Explicit profiles must be static
+literal assignments inside your home. Only confirmed missing literal PATH entries are removed;
+unknown entries remain. Complex profiles and other rules remain manual. History contains full
+before/after images and can contain secrets; keep it private. Read the
+[safe remediation guide](docs/guides/safe-remediation.md) before applying a change.
+
 ## Project and optional network evidence
 
 Declare supported requirements in `envdoctor.requirements.json` in the current working directory:
@@ -246,13 +266,13 @@ review it before sharing. Use the M4 bundle command for the separate allowlisted
 ## Testing
 
 ```powershell
-$env:GOTOOLCHAIN='go1.26.11'
+$env:GOTOOLCHAIN='go1.26.12'
 make test
 make race
 make lint
 make check-docs
 make build
-govulncheck ./...
+govulncheck -test ./...
 ```
 
 The suite includes 172 exact golden cases, preserving all 54 original M2 snapshots and adding 118 cases.
@@ -263,6 +283,10 @@ M4 passes local Windows/Linux race, all canonical targets, bounded fuzzing, arch
 all six static build targets. Native Windows/Ubuntu/macOS M4 CI also passed. Commands, terminal evidence,
 allocation measurements and limits are in [M4 validation](docs/testing/m4-validation.md);
 [M3 validation](docs/testing/m3-validation.md) records the earlier socket and CI evidence.
+
+M5 also passes the native Windows and non-root Linux race suites, six static builds and
+`govulncheck -test ./...`. [M5 validation](docs/testing/m5-safe-remediation.md) records isolation,
+interruption/recovery, permissions, bounds and resource measurements. [Final M5 three-OS CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430) passes.
 
 `make docs` regenerates all twelve rule pages from the same registry as findings, `explain` and `rules`.
 `make check-docs` and CI detect documentation drift. Do not edit generated pages directly.
@@ -288,7 +312,7 @@ builds separately; packaging, signed releases and clean-host checks remain M6.
 | `internal/diagnostic` | Rule registry, pure engine, severity model, fixture harness |
 | `internal/report` | Terminal lifecycle, plain text, Markdown and JSON renderers |
 | `internal/bundle` | Allowlisted export, strict bounded reader and atomic publication |
-| `internal/fix` | Remediation plans, dry-run by default (empty until M5) |
+| `internal/fix` | Guarded ENV003 plans, profile/registry I/O, private journal, resume and undo |
 | `internal/system` | Machine-inspection wrappers; bundle file I/O and terminal control have separate boundaries |
 | `docs/schema` | Committed JSON schemas, enforced by tests |
 | `tests/golden` | 172 snapshot-to-diagnosis fixtures |
@@ -302,18 +326,21 @@ M3 is **complete and merged** through [PR #3](https://github.com/Shellghostt/Env
 successful [main CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/43802280915). Read the
 [M3 acceptance gates](docs/phases/M3.md), [accepted ADR 0005](docs/adr/0005-m3-evidence-and-rule-registry.md)
 and [validation record](docs/testing/m3-validation.md) for its contracts and evidence.
-M4 ENV-024–ENV-026 are implemented and verified under the
+M4 ENV-024–ENV-026 are merged through PR #4 and verified under the
 [M4 requirements](docs/phases/M4.md) and [accepted ADR 0006](docs/adr/0006-m4-reports-and-bundles.md).
 [Validation](docs/testing/m4-validation.md) records local evidence and passing native GitHub CI;
-[PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) is open for review.
+[PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) is merged. M5 adds guarded ENV003 PATH cleanup,
+private before/after history, resume and undo. Windows and Linux race suites pass locally;
+native Windows/Ubuntu/macOS race, tests and builds pass in [M5 CI](https://github.com/Shellghostt/EnvDoctor/actions/runs/50930880430). Read the
+[M5 validation record](docs/testing/m5-safe-remediation.md).
 
 | Milestone | Deliverable | Status |
 |---|---|---|
 | M1 | CLI foundation, collector interface, system information | **Done** (v0.1.0) |
 | M2 | Cross-platform collectors and rules ENV001–ENV006 | **Done (merged)** |
 | M3 | Rules ENV007–ENV012, Docker/dependency/proxy evidence, offline registry commands | **Done (merged)** |
-| M4 | Terminal viewer, Markdown, redacted bundles and offline diagnosis | Verified; [PR #4](https://github.com/Shellghostt/EnvDoctor/pull/4) open |
-| M5 | Safe, confirmed automated remediation | Not started |
+| M4 | Terminal viewer, Markdown, redacted bundles and offline diagnosis | **Done (merged)** |
+| M5 | Safe, confirmed ENV003 remediation, private history, resume/undo | **Verified**, native three-OS CI passes; not merged |
 | M6 | Windows, Linux, macOS packaging and signed releases | Not started |
 
 This roadmap mirrors [docs/PLAN.md](docs/PLAN.md) section 12. If the two disagree, the plan is correct and
